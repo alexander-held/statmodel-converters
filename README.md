@@ -17,12 +17,11 @@ pixi install
 pixi run test
 ```
 
-The environment uses the nightly ROOT wheels built from ROOT master and pyhf from the PR branch.
+The environment uses the ROOT 6.42 wheel from PyPI and pyhf from the PR branch.
 `to_pyhf.py` only needs the Python standard library for current HS3 files, and ROOT for other inputs.
 
-The nightly wheel is replaced in place, so `pixi.lock` is not tracked. CI runs the tests every night
-against the latest wheel, to catch changes in the HS3 export of ROOT. Locally, `pixi reinstall root`
-picks up a new nightly.
+The ROOT version is pinned in `pixi.toml` and `pixi.lock` is tracked, so CI and local runs use the
+same wheel.
 
 ## Usage
 
@@ -89,4 +88,4 @@ and the conversion fails for models using anything else.
   `TMath::` calls and functions outside a short list are rejected.
 - Parameters named like sympy objects (`beta`, `gamma`, `E`, `I`, ...) are misread by the `purefunc`
   parser.
-- The HS3 export in ROOT master is changing. Files written by other ROOT versions may not convert.
+- The HS3 export of ROOT is changing. Files written by ROOT versions other than 6.42 may not convert.
