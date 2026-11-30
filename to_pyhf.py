@@ -7,6 +7,7 @@
 import ast
 import json
 import sys
+import warnings
 from argparse import ArgumentParser
 from math import sqrt
 
@@ -120,7 +121,11 @@ def convert(hs3, dataset="obsData", poi=None, fix_other_pois=False):
     # the likelihood of the requested dataset pairs up distributions and data
     likelihoods = [lh for lh in hs3["likelihoods"] if dataset in lh["name"]]
     if len(likelihoods) != 1:
-        raise ValueError(f"found {len(likelihoods)} likelihoods matching {dataset}")
+        names = ", ".join(lh["name"] for lh in hs3["likelihoods"])
+        raise ValueError(
+            f"found {len(likelihoods)} likelihoods matching {dataset}, "
+            f"pick a dataset with --data to match one of: {names}"
+        )
     data = {d["name"]: d for d in hs3["data"]}
     data_names = {}
     for dist, dataset_name in zip(likelihoods[0]["distributions"], likelihoods[0]["data"]):
@@ -131,6 +136,9 @@ def convert(hs3, dataset="obsData", poi=None, fix_other_pois=False):
                 data_names[component["dist"]] = datasets[tuple(component["key"])]
         else:
             data_names[dist] = dataset_name
+    dropped = sorted(name for name in data_names if distributions[name]["type"] != "histfactory_dist")
+    if dropped:
+        warnings.warn(f"dropping {len(dropped)} channels that are not HistFactory models: {', '.join(dropped)}")
 
     parameters = {}  # parameters to write to the measurement, by name
     bindings = {}  # expressions used by purefunc modifiers, by name
