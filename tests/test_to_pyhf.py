@@ -174,6 +174,7 @@ def test_structure(hs3):
     # per-sample uncertainties, pruned bin without uncertainty
     assert modifiers["bkg1"]["staterror_SR"]["data"] == [6.0, 0.0]
     assert modifiers["bkg2"]["staterror_SR"]["data"] == [8.0, 0.0]
+    assert ws["staterror_constraints"] == {"staterror_SR": "poisson"}  # type in HS3, pyhf uses a Gaussian
     # Poisson-constrained shapefactor
     assert modifiers["bkg3"]["shape_stat_bkg3"]["type"] == "shapesys"
     assert modifiers["bkg3"]["shape_stat_bkg3"]["data"] == pytest.approx([5 / 5, 8 / 20])
@@ -220,6 +221,13 @@ def test_combined_likelihood(hs3):
     )
     hs3["likelihoods"] = [{"name": "obsData_likelihood", "distributions": ["simPdf"], "data": ["obsData"]}]
     assert to_pyhf.convert(hs3) == reference
+
+
+def test_staterror_without_constraint_type(hs3):
+    hs3["distributions"] = [d for d in hs3["distributions"] if d["name"] != "poisson_constraints"]
+    with pytest.warns(UserWarning, match="no constraint type in HS3 for staterror.*staterror_SR"):
+        ws = to_pyhf.convert(hs3)
+    assert "staterror_constraints" not in ws
 
 
 def test_free_lumi(hs3):

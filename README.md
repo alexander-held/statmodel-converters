@@ -84,6 +84,8 @@ and the conversion fails for models using anything else.
 - Splitting samples per bin gives each split sample its own `shapesys`, which adds fixed placeholder
   parameters.
 - pyhf constrains `staterror` with a Gaussian, HistFactory typically with a Poisson. Widths agree.
+  The type in the input is recorded by modifier name in a top-level `staterror_constraints`, for example
+  `{"staterror_SR": "poisson"}`. pyhf ignores it; like `bindings` it is not part of the pyhf schema.
 - Expressions must be valid Python syntax after translating `^` and `pow(a, b)` to `**`. `?:`, `&&`,
   `TMath::` calls and functions outside a short list are rejected.
 - Parameters named like sympy objects (`beta`, `gamma`, `E`, `I`, ...) are misread by the `purefunc`

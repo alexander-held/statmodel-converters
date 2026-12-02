@@ -142,6 +142,7 @@ def convert(hs3, dataset="obsData", poi=None, fix_other_pois=False):
 
     parameters = {}  # parameters to write to the measurement, by name
     bindings = {}  # expressions used by purefunc modifiers, by name
+    staterror_constraints = {}  # constraint types in HS3 of each modifier written as staterror
 
     def add_parameter(name, hs3_name=None):
         """Write initial value, bounds and whether it is fixed for a parameter."""
@@ -253,6 +254,11 @@ def convert(hs3, dataset="obsData", poi=None, fix_other_pois=False):
                     # pyhf combines the uncertainties of all samples sharing the modifier
                     name = "staterror_" + channelname
                     uncertainties = prune(modifier, sample["data"]["errors"])
+                    staterror_constraints.setdefault(name, set()).update(
+                        "gaussian" if constraints[p][0] == "gaussian_dist" else "poisson"
+                        for p in modifier["parameters"]
+                        if p in constraints
+                    )
                     modifiers.append({"name": name, "type": "staterror", "data": uncertainties})
                 elif mtype == "shapefactor":
                     name = modifier["name"]
@@ -264,6 +270,8 @@ def convert(hs3, dataset="obsData", poi=None, fix_other_pois=False):
                     uncertainties = prune(modifier, [r * v for r, v in zip(rel, values)])
                     # pyhf only has Gaussian constraints for staterror and Poisson for shapesys
                     mtype = "shapesys" if constraint == "poisson" else "staterror"
+                    if mtype == "staterror":
+                        staterror_constraints[name] = {"gaussian"}
                     modifiers.append({"name": name, "type": mtype, "data": uncertainties})
                 elif mtype == "custom":
                     function = functions.get(modifier["name"], {})
@@ -303,6 +311,16 @@ def convert(hs3, dataset="obsData", poi=None, fix_other_pois=False):
     }
     if bindings:
         output["bindings"] = list(bindings.values())
+    # pyhf constrains staterror with a Gaussian, record the constraint type of the input by modifier
+    missing = sorted(name for name, types in staterror_constraints.items() if not types)
+    if missing:
+        warnings.warn(f"no constraint type in HS3 for staterror, pyhf uses a Gaussian: {', '.join(missing)}")
+    mixed = sorted(name for name, types in staterror_constraints.items() if len(types) > 1)
+    if mixed:
+        warnings.warn(f"staterror mixes Poisson and Gaussian constraints, not recorded for: {', '.join(mixed)}")
+    types = {name: types.pop() for name, types in staterror_constraints.items() if len(types) == 1}
+    if types:
+        output["staterror_constraints"] = types
     return output
 
 
